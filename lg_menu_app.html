@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>L&G Restaurant — One-Page Menu</title>
+  <style>
+    :root{
+      --bg:#faf8f5;
+      --card:#ffffff;
+      --ink:#1f2937;
+      --muted:#6b7280;
+      --brand:#b45309;
+      --accent:#f59e0b;
+      --ok:#16a34a;
+      --danger:#dc2626;
+      --border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji','Segoe UI Emoji';
+      color:var(--ink);
+      background:var(--bg);
+      line-height:1.45;
+    }
+    header{
+      position:sticky; top:0; z-index:20;
+      background:rgba(255,255,255,0.9); backdrop-filter:saturate(180%) blur(10px);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:16px;}
+    .topbar{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    h1{font-size:clamp(20px,3vw,28px);margin:0}
+    .tag{font-weight:600;color:var(--brand)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{
+      border:1px solid var(--border); background:var(--card); color:var(--ink);
+      padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600;
+    }
+    .btn.primary{ background:var(--brand); color:white; border-color:transparent;}
+    .btn.whatsapp{ background:var(--ok); color:white; border-color:transparent;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{
+      background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px;
+      box-shadow:0 1px 2px rgba(0,0,0,0.04);
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .card h3{margin:0;font-size:18px}
+    .price{font-weight:700}
+    .muted{color:var(--muted)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);cursor:pointer}
+    .chip.active{background:var(--ink);color:white;border-color:transparent}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .srch{flex:1;min-width:200px}
+    input[type="search"]{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff}
+    select{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff}
+    .footer{
+      margin-top:24px; padding:24px 0; border-top:1px solid var(--border); color:var(--muted); font-size:14px
+    }
+    /* Cart drawer */
+    .drawer{position:fixed; right:16px; bottom:16px; width:min(420px, 92vw); background:var(--card);
+      border:1px solid var(--border); border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,0.15);
+      padding:16px; z-index:30; display:none; max-height:80vh; overflow:auto}
+    .drawer.open{display:block}
+    .cart-item{display:grid; grid-template-columns:1fr auto; gap:8px; padding:8px 0; border-bottom:1px dashed var(--border)}
+    .qty{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+    .qty button{background:#fff;border:0;padding:6px 10px;cursor:pointer}
+    .qty input{width:36px;border:0;text-align:center}
+    .total{display:flex;justify-content:space-between;font-weight:800;margin-top:12px}
+    .tiny{font-size:12px;color:var(--muted)}
+    .note{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:10px}
+    .address{font-size:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div>
+        <h1>L&amp;G Restaurant</h1>
+        <div class="tag">Your Home of Flavor in Bloemfontein</div>
+        <div class="address">110 Charlotte Maxeke St, Shop 4, LM Building (next to OK Furnitures, in the arcade), 9301 Bloemfontein · <strong>065 934 9915</strong></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="toggleCart">View Order</button>
+        <a class="btn whatsapp" id="waBtn" target="_blank" rel="noopener">Order via WhatsApp</a>
+        <a class="btn" href="tel:+27659349915">Call</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="filters">
+      <div class="chips" id="catChips">
+        <div class="chip active" data-cat="all">All</div>
+        <div class="chip" data-cat="braai">Braai &amp; Stews</div>
+        <div class="chip" data-cat="combos">Combos</div>
+        <div class="chip" data-cat="drinks">Drinks</div>
+      </div>
+      <div class="srch"><input type="search" id="search" placeholder="Search dishes…"></div>
+    </div>
+
+    <div class="grid" id="menuGrid"></div>
+
+    <div class="footer">
+      <div><strong>Hours:</strong> Mon–Sun (please call to confirm daily times)</div>
+      <div><strong>Find us:</strong> 110 Charlotte Maxeke Street, Shop 4, LM Building — next to OK Furnitures (in the arcade)</div>
+      <div class="tiny">Prices shown in South African Rand (R). Images are for illustration. Always served on white plates.</div>
+    </div>
+  </main>
+
+  <aside class="drawer" id="cartDrawer" aria-live="polite">
+    <h2>Your Order</h2>
+    <div id="cartItems"></div>
+    <div class="total"><span>Total</span><span id="cartTotal">R0</span></div>
+    <label class="tiny" for="orderNote">Add a note (e.g., no chili):</label>
+    <textarea id="orderNote" class="note" rows="2" placeholder="Any special requests?"></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" id="clearCart">Clear</button>
+      <a class="btn whatsapp" id="waCheckout" target="_blank" rel="noopener" style="flex:1;text-align:center">Send WhatsApp Order</a>
+    </div>
+  </aside>
+
+  <script>
+    // Data
+    const SIDES = ["Potato salad","Pumpkin","Cabbage","Beetroot","Tomato salad"];
+    const MENU = [
+      // Braai & Stews
+      {id:"pork-trotters", name:"Pork Trotters with Pap + 2 sides", price:50, cat:"braai", sides:2, base:"Pap"},
+      {id:"tripe-pap", name:"Tripe with Pap + 2 sides", price:50, cat:"braai", sides:2, base:"Pap"},
+      {id:"beef-stew", name:"Beef Stew + 2 sides", price:60, cat:"braai", sides:2, base:"Pap / Samp / Dumpling / Rice"},
+      {id:"chicken-rice", name:"Chicken with Rice + 2 sides", price:60, cat:"braai", sides:2, base:"Rice"},
+      {id:"beef-braai", name:"Beef Braai + 2 sides", price:60, cat:"braai", sides:2, base:"Pap / Dumpling"},
+      {id:"pork-braai", name:"Pork Braai + Dumpling + 2 sides", price:60, cat:"braai", sides:2, base:"Dumpling"},
+
+      // Combos
+      {id:"pap-pork-salad", name:"Pap, Pork & Salad", price:40, cat:"combos", sidesFixed:["Tomato salad"]},
+      {id:"pap-pork-wors-salad", name:"Pap, Pork, Wors & Salad", price:50, cat:"combos", sidesFixed:["Tomato salad"]},
+      {id:"beef-braai-wors-pap-salad", name:"Beef Braai, Wors, Pap & Salad", price:60, cat:"combos", sidesFixed:["Tomato salad"]},
+      {id:"ox-liver", name:"Ox Liver (with pap & veg)", price:35, cat:"combos", sidesFixed:["Pumpkin","Cabbage"]},
+      {id:"cow-heels", name:"Cow Heels with Pap", price:50, cat:"combos", sidesFixed:["Beetroot","Potato salad"]},
+
+      // Drinks
+      {id:"coke-440", name:"Coca Cola 440ml", price:20, cat:"drinks"},
+      {id:"stoney-440", name:"Stoney Can 440ml", price:20, cat:"drinks"},
+      {id:"water", name:"Water (bottle)", price:10, cat:"drinks"},
+      {id:"brutal-fruit", name:"Brutal Fruit Ruby Apple 275ml", price:25, cat:"drinks"},
+      {id:"corona-330", name:"Corona 330ml", price:30, cat:"drinks"},
+      {id:"jw-black-tot", name:"Johnnie Walker Black (tot)", price:28, cat:"drinks"},
+    ];
+
+    // Render helpers
+    const grid = document.getElementById('menuGrid');
+    const searchInput = document.getElementById('search');
+    const catChips = document.getElementById('catChips');
+    let activeCat = 'all';
+
+    function money(v){ return 'R' + Number(v).toFixed(0); }
+
+    function dishCard(item){
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.dataset.cat = item.cat;
+      el.dataset.name = item.name.toLowerCase();
+
+      el.innerHTML = `
+        <h3>${item.name}</h3>
+        ${item.base ? `<div class="muted tiny">Base: ${item.base}</div>`:''}
+        ${item.sides ? `<div class="muted tiny">Choose ${item.sides} sides (served on a white plate):</div>`:''}
+        <div class="chips sides" ${item.sides? '':'style="display:none"'}></div>
+        ${item.sidesFixed ? `<div class="tiny">Includes: ${item.sidesFixed.join(', ')}</div>`:''}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <div class="price">${money(item.price)}</div>
+          <button class="btn primary addBtn">Add</button>
+        </div>
+      `;
+
+      // Side selectors
+      if(item.sides){
+        const holder = el.querySelector('.sides');
+        SIDES.forEach(side => {
+          const c = document.createElement('div');
+          c.className = 'chip';
+          c.textContent = side;
+          c.addEventListener('click', () => {
+            c.classList.toggle('active');
+            // limit to item.sides
+            const act = holder.querySelectorAll('.chip.active');
+            if(act.length > item.sides){
+              // unselect oldest active
+              act[0].classList.remove('active');
+            }
+          });
+          holder.appendChild(c);
+        });
+      }
+
+      // Add to cart
+      el.querySelector('.addBtn').addEventListener('click', () => {
+        const selected = item.sides ? Array.from(el.querySelectorAll('.sides .chip.active')).map(x=>x.textContent) : (item.sidesFixed || []);
+        if(item.sides && selected.length < item.sides){
+          alert(`Please choose ${item.sides} side(s).`);
+          return;
+        }
+        addToCart(item, selected);
+      });
+
+      return el;
+    }
+
+    function render(){
+      grid.innerHTML = '';
+      const q = searchInput.value.toLowerCase().trim();
+      MENU.forEach(item => {
+        if(activeCat !== 'all' && item.cat !== activeCat) return;
+        if(q && !item.name.toLowerCase().includes(q)) return;
+        grid.appendChild(dishCard(item));
+      });
+    }
+
+    // Category filters
+    catChips.addEventListener('click', (e)=>{
+      const chip = e.target.closest('.chip');
+      if(!chip) return;
+      activeCat = chip.dataset.cat;
+      catChips.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      render();
+    });
+    searchInput.addEventListener('input', render);
+
+    // Cart logic
+    const cart = [];
+    const cartDrawer = document.getElementById('cartDrawer');
+    const toggleCart = document.getElementById('toggleCart');
+    const cartItems = document.getElementById('cartItems');
+    const cartTotal = document.getElementById('cartTotal');
+    const clearCartBtn = document.getElementById('clearCart');
+    const waBtn = document.getElementById('waBtn');
+    const waCheckout = document.getElementById('waCheckout');
+    const noteEl = document.getElementById('orderNote');
+
+    function addToCart(item, sides){
+      const key = item.id + '|' + (sides.join('+') || '-');
+      const existing = cart.find(x=>x.key===key);
+      if(existing){ existing.qty += 1; }
+      else{ cart.push({ key, id:item.id, name:item.name, price:item.price, sides, qty:1 }); }
+      openCart(); updateCart();
+    }
+
+    function updateCart(){
+      cartItems.innerHTML = '';
+      let total = 0;
+      cart.forEach((row, idx)=>{
+        total += row.price * row.qty;
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `
+          <div>
+            <div><strong>${row.name}</strong></div>
+            <div class="tiny">${row.sides && row.sides.length ? 'Sides: '+ row.sides.join(', ') : ''}</div>
+          </div>
+          <div style="text-align:right">
+            <div>${money(row.price)}</div>
+            <div class="qty">
+              <button aria-label="decrease">−</button>
+              <input value="${row.qty}" readonly />
+              <button aria-label="increase">+</button>
+            </div>
+            <button class="btn" style="margin-top:6px;background:#fff" aria-label="remove">Remove</button>
+          </div>
+        `;
+        const [decBtn, incBtn] = div.querySelectorAll('.qty button');
+        const rmBtn = div.querySelector('[aria-label="remove"]');
+        decBtn.addEventListener('click', ()=>{ row.qty = Math.max(1, row.qty-1); updateCart(); });
+        incBtn.addEventListener('click', ()=>{ row.qty += 1; updateCart(); });
+        rmBtn.addEventListener('click', ()=>{ cart.splice(idx,1); updateCart(); });
+        cartItems.appendChild(div);
+      });
+      cartTotal.textContent = money(total);
+      const waUrl = buildWhatsAppLink();
+      waBtn.href = waUrl;
+      waCheckout.href = waUrl;
+    }
+
+    function buildWhatsAppLink(){
+      const phone = '27659349915'; // international format without + for wa.me
+      let lines = [];
+      lines.push("Hi L&G Restaurant, I'd like to order:");
+      cart.forEach(row=>{
+        lines.push(`• ${row.qty} × ${row.name}${row.sides && row.sides.length ? ' (Sides: '+row.sides.join(', ')+')' : ''} — ${money(row.price*row.qty)}`);
+      });
+      const totalText = cart.reduce((s,r)=>s + r.price*r.qty, 0);
+      if(noteEl.value.trim()){
+        lines.push("");
+        lines.push("Note: " + noteEl.value.trim());
+      }
+      lines.push("");
+      lines.push("Total: " + money(totalText));
+      lines.push("Pickup at: 110 Charlotte Maxeke St, Shop 4, LM Building (next to OK Furnitures, in the arcade), Bloemfontein");
+      const msg = encodeURIComponent(lines.join("\n"));
+      return `https://wa.me/${phone}?text=${msg}`;
+    }
+
+    function openCart(){ cartDrawer.classList.add('open'); }
+    function closeCart(){ cartDrawer.classList.remove('open'); }
+    document.getElementById('toggleCart').addEventListener('click', ()=>{
+      cartDrawer.classList.toggle('open');
+    });
+    clearCartBtn.addEventListener('click', ()=>{ cart.length = 0; updateCart(); });
+
+    // Initial render
+    render();
+    updateCart();
+  </script>
+</body>
+</html>
